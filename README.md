@@ -2,21 +2,24 @@
 
 为支持本地脚本的 AI 助手提供 CT 骨骼分件、网格检查、离线预览与导出。默认按病例制定精细分割方案，需要查看影像并复核种子和边界。适用于轴对齐、等距的单帧 DICOM CT ZIP，支持 2 至 64 组。
 
-[下载 Skill 安装包](https://github.com/zyqazyq-debug/medical-ct-modeling/releases/latest/download/medical-ct-modeling.zip) · [操作步骤与分割计划格式](SKILL.md)
+## 极简提示词
 
-## 安装
+**安装**　`安装 https://github.com/zyqazyq-debug/medical-ct-modeling`
 
-将 ZIP 中的 medical-ct-modeling 文件夹解压到助手的技能目录。Codex 也可直接执行以下命令。已有同名目录时先核对版本。
+**使用**　附 CT ZIP，输入 **建模**。
 
-```sh
-git clone https://github.com/zyqazyq-debug/medical-ct-modeling.git ~/.codex/skills/medical-ct-modeling
-cd ~/.codex/skills/medical-ct-modeling
-python -m pip install -r requirements.txt
-```
+## Windows 安装
 
-建议使用 Python 3.10 的独立虚拟环境。完整验收还需本机 Chrome 和 Blender 5.2，Blender 命令可使用绝对路径。离线查看器已打包，无需 Node 或医学平台。重新加载技能后，附上 CT 压缩包并输入以下请求。
+[轻量安装包](https://github.com/zyqazyq-debug/medical-ct-modeling/releases/latest/download/medical-ct-modeling.zip) · [含依赖的离线包](https://github.com/zyqazyq-debug/medical-ct-modeling/releases/latest/download/medical-ct-modeling-win64.zip) · [合成 CT 示例](https://github.com/zyqazyq-debug/medical-ct-modeling/releases/latest/download/synthetic.zip)
 
-> 使用 $medical-ct-modeling 精细建模，核对分件并导出 STL、GLB 和离线查看页。
+1. 准备 Windows x64 和 64 位 Python 3.10。解压到普通目录，双击 **Install.cmd**。无需管理员权限。默认装到 Codex 的技能目录，已有安装会保留。其他兼容助手可用 `Install.cmd --dest "目标技能目录\medical-ct-modeling"`。
+2. 安装器自动创建独立环境，按本地 wheels、清华、阿里云、PyPI 的顺序尝试，逐包校验 SHA-256。离线包可复制到无法访问 GitHub 的电脑，运行 `Install.cmd --offline` 限定使用本地依赖。两个包都不含 Python、Chrome、Blender 或 AI 客户端。
+3. 双击 **Demo.cmd**。本机生成 48 层双椭球 CT 和两个分件，完成后打开离线页。示例来自数学几何体，无真实病例。结果位置显示在窗口里，默认存于临时目录，请另存需要的产物。
+4. 重新加载技能，附上实际 CT 压缩包并输入「建模」。按影像逐例选择种子，不能把演示参数直接用于病例。
+
+**完整检查**需要 Chrome 与 Blender 5.2。缺少时演示仍生成 STL、GLB、HTML，但跳过相应检查和验收压缩包。可在安装后运行 `"%LOCALAPPDATA%\MedicalCT\venv310\Scripts\python.exe" scripts\demo.py --check` 复查环境（在 CMD 中运行）。若已安装旧版，先备份，Git 安装可在原目录运行 `git pull --ff-only`，再从该目录运行安装器。
+
+**手动安装**　将技能目录放入助手支持的路径，在独立 Python 环境执行 `python -m pip install -r requirements.txt`。详见 [建模流程与计划格式](SKILL.md)。
 
 ## 怎样导出
 

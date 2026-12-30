@@ -1,4 +1,4 @@
 interface:
   display_name: "CT 精细建模"
   short_description: "从人或动物 CT 影像进行骨骼分件、网格检查、离线预览与模型导出"
-  default_prompt: "使用 $medical-ct-modeling 对本次 CT 进行精细分件建模，核对原片并交付离线预览和模型。"
+  default_prompt: "$medical-ct-modeling 建模"

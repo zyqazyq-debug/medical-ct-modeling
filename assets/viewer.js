@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {RectAreaLightUniformsLib} from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import {gunzipSync,unzlibSync} from 'fflate';
+import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js';
+import {zipSync,strToU8,gunzipSync,unzlibSync} from 'fflate';
 const $=s=>document.getElementById(s),el=(tag,parent,txt)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;parent.append(a);return a};
 const unpack=s=>{const a=atob(s),b=new Uint8Array(a.length);for(let i=0;i<a.length;i++)b[i]=a.charCodeAt(i);return b};
 const data=JSON.parse($('pack').textContent);$('pack').remove();
@@ -15,7 +16,28 @@ function materialHook(s){
  const light=T.ShaderChunk.lights_fragment_begin.replace('rectAreaLight = rectAreaLights[ i ];','rectAreaLight = rectAreaLights[ i ];\nrectAreaLight.color *= 1.0 - 0.94 * min(1.0,vBlock[i]);');
  s.fragmentShader='varying vec4 vBlock;varying float vAO;\n'+s.fragmentShader.replace('#include <lights_fragment_begin>',light).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 1.0 - .82 * min(1.0,vAO);');
 }
+function download(bytes,name,type){
+ const a=document.createElement('a');
+ const url=URL.createObjectURL(new Blob([bytes],{type}));
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function exportParts(){
+ const files={},manifest=[],exporter=new STLExporter();
+ for(const row of rows.filter(r=>r.show)){
+  const mesh=new T.Mesh(row.geo,row.mesh.material);
+  mesh.rotation.x=Math.PI/2;mesh.updateMatrixWorld(true);
+  const binary=exporter.parse(mesh,{binary:true});
+  const name=String(row.id).padStart(2,'0')+'.stl';
+  files[name]=new Uint8Array(binary.buffer,binary.byteOffset,binary.byteLength);
+  manifest.push(name+'  '+row.name);
+ }
+ if(!manifest.length)return;
+ files['parts.txt']=strToU8('STL LPS mm\n'+manifest.join('\n'));
+ download(zipSync(files,{level:1}),'visible-stl.zip','application/zip');
+}
 function shading(){
+ $('exportStl').disabled=!rows.some(r=>r.show);
  const n=rows.reduce((s,r)=>s+r.vertices,0),on=rows.filter(r=>r.show).map(r=>(r.id-1)*n);
  for(const r of rows){
   r.mesh.visible=r.show;if(!r.show)continue;
@@ -39,9 +61,11 @@ function setup(){
  controls=new OrbitControls(camera,$('gl'));controls.enableDamping=false;controls.minZoom=.1;controls.maxZoom=35;controls.addEventListener('change',schedule);
  const b=gunzipSync(unpack(data.mesh)),dv=new DataView(b.buffer,b.byteOffset,b.length),jlen=dv.getUint32(12,true),model=JSON.parse(new TextDecoder().decode(b.subarray(20,20+jlen))),offset=b.byteOffset+28+jlen;
  const view=i=>{const a=model.accessors[i],v=model.bufferViews[a.bufferView],C=a.componentType===5125?Uint32Array:a.componentType===5123?Uint16Array:Float32Array;return new C(b.buffer,offset+(v.byteOffset||0),a.count*(a.type==='VEC3'?3:1))};
+ $('exportGlb').onclick=()=>download(b,'model.glb','model/gltf-binary');
+ $('exportStl').onclick=exportParts;
  let start=0;
  for(let i=0;i<rows.length;i++){
-  const r=rows[i],m=model.meshes[i].primitives[0],p=view(m.attributes.POSITION);
+  const r=rows[i],m=model.meshes[i].primitives[0],p=view(m.attributes.POSITION).slice();
   for(let k=0;k<p.length;k++)p[k]*=1000;
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setIndex(new T.BufferAttribute(view(m.indices),1));if(m.attributes.NORMAL!==undefined)geo.setAttribute('normal',new T.BufferAttribute(view(m.attributes.NORMAL),3));else geo.computeVertexNormals();

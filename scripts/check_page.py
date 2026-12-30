@@ -2,7 +2,9 @@
 
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import json, sys
+import json, sys, zipfile, io
+import numpy as np
+import trimesh
 
 root = Path(sys.argv[1]).resolve()
 report = json.loads((root / "report.json").read_text(encoding="utf8"))
@@ -33,6 +35,21 @@ with sync_playwright() as p:
     def click(name):
         page.get_by_role("button", name=name, exact=True).click()
 
+    with page.expect_download(timeout=60000) as event:
+        click("导出全部 GLB")
+    assert event.value.path().read_bytes() == (root / "model.glb").read_bytes()
+    with page.expect_download(timeout=60000) as event:
+        click("导出可见 STL")
+    with zipfile.ZipFile(event.value.path()) as archive:
+        included = report["parts"][1:]
+        assert set(archive.namelist()) == {"parts.txt", *(r["file"] for r in included)}
+        for r in included:
+            mesh = trimesh.load_mesh(
+                io.BytesIO(archive.read(r["file"])), file_type="stl"
+            )
+            assert len(mesh.faces) == r["faces"]
+            assert np.allclose(mesh.bounds, r["bounds"], atol=0.001, rtol=0)
+    status.update(glbExact=True, exportedParts=len(included))
     click("侧面")
     click("切片")
     slider = page.get_by_role("slider", name="CT 轴位层面")

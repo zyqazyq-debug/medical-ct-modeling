@@ -1,0 +1,13 @@
+*
+!/.gitignore
+!/SKILL.md
+!/requirements.txt
+!/agents/
+!/agents/openai.yaml
+!/scripts/
+!/scripts/*.py
+!/assets/
+!/assets/viewer.js
+!/assets/viewer.min.js
+!/assets/template.html
+!/assets/*-LICENSE

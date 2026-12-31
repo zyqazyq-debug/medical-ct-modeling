@@ -1,0 +1,21 @@
+{
+  "name": "ct-in-browser",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "dicom-parser": "1.8.21",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.3",
+    "prettier": "3.7.4",
+    "three": "0.180.0",
+    "three-mesh-bvh": "0.9.8"
+  },
+  "private": true
+}

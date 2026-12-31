@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; frame-src blob:; img-src blob: data:; connect-src 'none'"
+    />
+    <title>CT 分件工作台</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #091523;
+        color: #e0ebf2;
+        margin: 0;
+        font:
+          14px/1.6 system-ui,
+          sans-serif;
+      }
+      header,
+      section,
+      nav,
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid #2b4053;
+        padding: 15px 3vw;
+        justify-content: space-between;
+      }
+      strong {
+        font-size: 19px;
+      }
+      small,
+      .hint {
+        color: #9db3c3;
+        font-size: 13px;
+      }
+      main {
+        margin: 0 auto;
+        width: 94%;
+        max-width: 1640px;
+      }
+      section {
+        margin: 14px 0;
+      }
+      button,
+      .pick,
+      input,
+      select {
+        font: inherit;
+        border-radius: 7px;
+        color: inherit;
+        border: 1px solid #38546b;
+        background: #152b3e;
+        padding: 7px 12px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      button,
+      .pick {
+        cursor: pointer;
+      }
+      button:hover,
+      .pick:hover {
+        border-color: #6cddca;
+      }
+      .primary {
+        color: #071e29;
+        background: #73ddc5;
+        border-color: #73ddc5;
+        font-weight: 650;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      input[type="number"] {
+        width: 88px;
+      }
+      input[type="range"],
+      progress {
+        accent-color: #73ddc5;
+        width: 100%;
+        height: 6px;
+        padding: 0;
+      }
+      #status {
+        color: #83dfcc;
+        overflow-wrap: anywhere;
+      }
+      #stage {
+        border: 1px solid #284359;
+        border-radius: 12px;
+        background: #0d2031;
+        overflow: hidden;
+      }
+      #empty {
+        padding: 12vh 5%;
+        text-align: center;
+        background: radial-gradient(ellipse at center, #18384c, #0d2031 70%);
+      }
+      h1 {
+        font-size: clamp(24px, 4vw, 42px);
+        margin: 0 0 12px;
+      }
+      #editor {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(290px, 34%);
+      }
+      aside {
+        padding: 20px;
+        background: #12273a;
+      }
+      figure {
+        margin: 0;
+        text-align: center;
+        padding: 16px;
+        background: #06101b;
+      }
+      canvas {
+        max-height: 60vh;
+        max-width: 100%;
+        cursor: crosshair;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0 0 12px;
+      }
+      hr {
+        border: none;
+        border-top: 1px solid #33465a;
+        margin: 20px 0;
+      }
+      .line {
+        margin: 10px 0;
+      }
+      iframe {
+        border: 0;
+        width: 100%;
+        height: 78vh;
+        display: block;
+      }
+      footer {
+        padding: 14px 0;
+      }
+      nav {
+        margin: 12px 0;
+      }
+      #tags {
+        max-height: 22vh;
+        overflow: auto;
+      }
+      #tags button {
+        margin: 2px;
+      }
+      #tags .on {
+        border-color: #6be3cd;
+        color: #6be3cd;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 780px) {
+        #editor {
+          grid-template-columns: 1fr;
+        }
+        aside {
+          padding: 14px;
+        }
+        button,
+        .pick {
+          padding: 7px 10px;
+        }
+        iframe {
+          height: 85vh;
+        }
+        header {
+          gap: 3px;
+        }
+        canvas {
+          max-height: none;
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>CT 分件工作台</strong
+      ><small>本机计算　·　文件不上传　·　浏览器版 1.0</small>
+    </header>
+    <main>
+      <section>
+        <label class="pick primary"
+          >选择 CT 压缩包<input
+            hidden
+            type="file"
+            id="file"
+            accept=".zip" /></label
+        ><select hidden id="series" aria-label="CT 序列"></select
+        ><button hidden id="cancel">结束本次计算</button
+        ><span id="status" role="status">等待导入</span>
+      </section>
+      <progress hidden id="bar" max="1"></progress>
+      <p id="info" class="hint" hidden></p>
+      <nav id="exports" hidden>
+        <button id="back">调整分区</button
+        ><button class="primary" id="html">保存离线查看页</button
+        ><button id="zip">下载模型包</button><button id="glb">完整 GLB</button
+        ><button id="report">检查报告</button><span id="quality"></span>
+      </nav>
+      <div id="stage">
+        <div id="empty">
+          <h1>从 CT 切片到三维分件</h1>
+          <p>选择本机 DICOM ZIP，确认扫描序列，再生成模型。</p>
+          <small
+            >支持未压缩、等距轴位 CT。大体积数据建议使用电脑。<br />同一检查、几何参数相同时优先选用
+            STANDARD。</small
+          >
+        </div>
+        <div id="editor" hidden>
+          <figure>
+            <canvas id="slice"></canvas>
+            <div id="layer"></div>
+            <input type="range" aria-label="轴位切片" id="slider" min="0" />
+          </figure>
+          <aside>
+            <h2>精细重建</h2>
+            <div class="line">
+              <label
+                >骨阈值
+                <input
+                  type="number"
+                  id="low"
+                  value="290"
+                  min="100"
+                  max="2000"
+                />
+                HU</label
+              ><label
+                >核心 <input type="number" id="high" value="640" /> HU</label
+              >
+            </div>
+            <label
+              >最小连通体积
+              <input type="number" id="min" value="55" min="1" /> mm³</label
+            >
+            <hr />
+            <h2>分区方式</h2>
+            <select id="mode">
+              <option value="auto">自动分区 · 按密度与连通性</option>
+              <option value="manual">标记分区 · 按指定骨块</option>
+            </select>
+            <p class="hint" id="auto">
+              自动区分高密度核心及独立区域，结果需对照切片复核。粘连时可切换到标记分区。
+            </p>
+            <div id="manual" hidden>
+              <p class="hint">
+                新建分件，选中后在左图点击骨皮质。同一组可跨层多次标记。未做标记的独立连通域将被排除。
+              </p>
+              <div class="line">
+                <input
+                  id="name"
+                  placeholder="分件名称"
+                  maxlength="48"
+                  size="12"
+                /><button id="add">添加分件</button>
+              </div>
+              <div id="tags"></div>
+              <div class="line">
+                <button id="undo">撤销一点</button
+                ><button id="remove">移除本组</button>
+              </div>
+              <div class="line">
+                <label class="pick"
+                  >导入标记<input
+                    id="plan"
+                    hidden
+                    type="file"
+                    accept=".json" /></label
+                ><button id="save">保存标记</button>
+              </div>
+            </div>
+            <hr />
+            <button class="primary" id="build">生成三维模型</button>
+          </aside>
+        </div>
+        <iframe
+          hidden
+          id="frame"
+          title="三维模型与切片"
+          sandbox="allow-scripts allow-downloads"
+        ></iframe>
+      </div>
+      <footer class="hint">
+        用于可视化复核。自动分区不等于解剖识别。查看页含 CT
+        切片，分享前请确认隐私。接触区局部收缩，不能据此测量间隙。
+      </footer>
+    </main>
+    <script>
+      __APP__;
+    </script>
+  </body>
+</html>

@@ -15,3 +15,11 @@
 !/Install.cmd
 !/Demo.cmd
 !/windows.lock
+!/web/
+!/web/*.js
+!/web/app.html
+!/web/package.json
+!/web/package-lock.json
+!/docs/
+!/docs/index.html
+!/docs/.nojekyll
